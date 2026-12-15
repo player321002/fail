@@ -28,6 +28,8 @@ const execFile = promisify((file, args, opts, cb) => {
   child.on("error", cb);
   child.on("close", code => code === 0 ? cb(null, { stdout, stderr }) : cb(new Error(`${file} exited ${code}: ${stderr}`)));
 });
+const LIBREOFFICE =
+  process.platform === "win32" ? "soffice" : "libreoffice";
 await Promise.all([fsp.mkdir(TEMP, { recursive: true }), fsp.mkdir(OUTPUT, { recursive: true })]);
 
 app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
@@ -153,7 +155,7 @@ async function convert(j) {
       const page = pdf.addPage([img.width, img.height]); page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
       await fsp.writeFile(result, await pdf.save());
     });
-    else await run("libreoffice", ["--headless", "--convert-to", "pdf", "--outdir", OUTPUT, j.input]).then(async () => {
+    else await run(LIBREOFFICE, ["--headless", "--convert-to", "pdf", "--outdir", OUTPUT, j.input]).then(async () => {
       const generated = path.join(OUTPUT, `${path.parse(j.originalName).name}.pdf`);
       await fsp.rename(generated, result);
     });
@@ -169,7 +171,7 @@ async function convert(j) {
     } else if (isPresentation) {
       let pptxPath = j.input;
       if (ext === ".ppt") {
-        await run("libreoffice", ["--headless", "--convert-to", "pptx", "--outdir", OUTPUT, j.input]);
+        await run(LIBREOFFICE, ["--headless", "--convert-to", "pptx", "--outdir", OUTPUT, j.input]);
         pptxPath = path.join(OUTPUT, `${path.parse(j.originalName).name}.pptx`);
       }
       const textPath = `${base}-slides.txt`;
@@ -186,7 +188,7 @@ async function convert(j) {
     else {
       let pdf = j.input;
       if (!isPdf) {
-        await run("libreoffice", ["--headless", "--convert-to", "pdf", "--outdir", OUTPUT, j.input]);
+        await run(LIBREOFFICE, ["--headless", "--convert-to", "pdf", "--outdir", OUTPUT, j.input]);
         pdf = path.join(OUTPUT, `${path.parse(j.originalName).name}.pdf`);
       }
       const prefix = `${base}-page`;
